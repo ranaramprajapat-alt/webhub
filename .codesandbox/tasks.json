@@ -10,16 +10,8 @@
       "command": "npm run install:all"
     },
     {
-      "name": "Setup Backend Env",
-      "command": "test -f backend/.env || printf 'NODE_ENV=development\\nPORT=5000\\nDATABASE_URL=\"file:./dev.db\"\\nJWT_SECRET=webhub_sandbox_jwt_secret\\nSESSION_SECRET=webhub_sandbox_session_secret\\n' > backend/.env"
-    },
-    {
-      "name": "Generate Prisma Client",
-      "command": "npm run prisma:generate --prefix backend"
-    },
-    {
-      "name": "Push Database Schema",
-      "command": "npm run db:push"
+      "name": "Setup Backend Env & Database",
+      "command": "sh -c 'if [ ! -f backend/.env ]; then printf \"NODE_ENV=development\\nPORT=5000\\nDATABASE_URL=\\\"file:./dev.db\\\"\\nJWT_SECRET=webhub_sandbox_jwt_secret\\nSESSION_SECRET=webhub_sandbox_session_secret\\n\" > backend/.env; fi && npm run prisma:generate --prefix backend && npm run db:push'"
     }
   ],
   "tasks": {
