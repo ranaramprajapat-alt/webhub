@@ -1,0 +1,53 @@
+{
+  "$schema": "https://codesandbox.io/schemas/tasks.json",
+  "setupTasks": [
+    {
+      "name": "Install Root Dependencies",
+      "command": "npm install"
+    },
+    {
+      "name": "Install Backend & Frontend Dependencies",
+      "command": "npm run install:all"
+    },
+    {
+      "name": "Setup Backend Env",
+      "command": "test -f backend/.env || printf 'NODE_ENV=development\\nPORT=5000\\nDATABASE_URL=\"file:./dev.db\"\\nJWT_SECRET=webhub_sandbox_jwt_secret\\nSESSION_SECRET=webhub_sandbox_session_secret\\n' > backend/.env"
+    },
+    {
+      "name": "Generate Prisma Client",
+      "command": "npm run prisma:generate --prefix backend"
+    },
+    {
+      "name": "Push Database Schema",
+      "command": "npm run db:push"
+    }
+  ],
+  "tasks": {
+    "dev": {
+      "name": "Start WebHub (Backend + Frontend)",
+      "command": "npm run dev",
+      "runAtStart": true,
+      "preview": {
+        "port": 3000
+      }
+    },
+    "dev-frontend": {
+      "name": "Start Frontend Only",
+      "command": "npm run dev:frontend",
+      "runAtStart": false,
+      "preview": {
+        "port": 3000
+      }
+    },
+    "dev-backend": {
+      "name": "Start Backend Only",
+      "command": "npm run dev:backend",
+      "runAtStart": false
+    },
+    "db-seed": {
+      "name": "Seed Database",
+      "command": "npm run db:seed",
+      "runAtStart": false
+    }
+  }
+}
