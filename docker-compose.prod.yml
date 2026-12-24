@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  # ── Database Service (PostgreSQL 16) ──────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: webhub-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-webhub_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-webhub_password_prod_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-webhub_prod}
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-webhub_user} -d ${POSTGRES_DB:-webhub_prod}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - webhub-network
+
+  # ── Backend API Service ───────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: webhub-backend
+    restart: unless-stopped
+    ports:
+      - '5000:5000'
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-webhub_user}:${POSTGRES_PASSWORD:-webhub_password_prod_secret}@postgres:5432/${POSTGRES_DB:-webhub_prod}?schema=public
+      JWT_SECRET: ${JWT_SECRET:-change_this_to_a_long_secure_jwt_secret_token}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - webhub-network
+
+  # ── Frontend Nginx Service ────────────────────
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}
+    container_name: webhub-frontend
+    restart: unless-stopped
+    ports:
+      - '80:80'
+    depends_on:
+      - backend
+    networks:
+      - webhub-network
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  webhub-network:
+    driver: bridge

@@ -1,0 +1,1 @@
+const { prisma } = require('./src/utils/prisma'); async function main() { const session = await prisma.previewSession.findFirst({ where: { status: 'RUNNING' }, orderBy: { createdAt: 'desc' } }); console.log(session ? session.port : 'None'); } main().finally(() = 

@@ -1,0 +1,195 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String         @id @default(uuid())
+  username     String         @unique
+  email        String         @unique
+  passwordHash String
+  displayName  String?
+  bio          String?
+  avatarUrl    String?
+  websiteUrl   String?
+  role         String         @default("USER") // "USER" | "ADMIN"
+  status       String         @default("ACTIVE") // "ACTIVE" | "SUSPENDED"
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  
+  githubAccount GithubAccount?
+  projects      Project[]
+  likes         Like[]
+  bookmarks     Bookmark[]
+  comments      Comment[]
+  reports       Report[]
+  views         ProjectView[]
+}
+
+model GithubAccount {
+  id             String   @id @default(uuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  githubUserId   String
+  githubUsername String
+  accessToken    String
+  scope          String?
+  connectedAt    DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Category {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  icon        String?
+  projects    Project[]
+}
+
+model Project {
+  id               String   @id @default(uuid())
+  ownerId          String
+  owner            User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  githubRepoId     String
+  githubOwner      String
+  githubRepoName   String
+  githubUrl        String
+  defaultBranch    String   @default("main")
+  title            String
+  description      String
+  thumbnailUrl     String?
+  liveUrl          String?
+  categoryId       String?
+  category         Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  visibility       String   @default("PUBLIC") // "PUBLIC" | "PRIVATE"
+  allowComments    Boolean  @default(true)
+  allowDownload    Boolean  @default(true)
+  featured         Boolean  @default(false)
+  viewCount        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  lastSyncedAt     DateTime @default(now())
+
+  technologies ProjectTechnology[]
+  tags         ProjectTag[]
+  likes        Like[]
+  bookmarks    Bookmark[]
+  comments     Comment[]
+  views        ProjectView[]
+  reports      Report[]
+  previewSessions PreviewSession[]
+}
+
+model Tag {
+  id       String       @id @default(uuid())
+  name     String       @unique
+  slug     String       @unique
+  projects ProjectTag[]
+}
+
+model ProjectTag {
+  projectId String
+  tagId     String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, tagId])
+}
+
+model ProjectTechnology {
+  id        String  @id @default(uuid())
+  projectId String
+  name      String
+  category  String?
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model Like {
+  id        String   @id @default(uuid())
+  userId    String
+  projectId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId])
+}
+
+model Bookmark {
+  id        String   @id @default(uuid())
+  userId    String
+  projectId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId])
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  userId    String
+  projectId String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model ProjectView {
+  id        String   @id @default(uuid())
+  projectId String
+  userId    String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model Report {
+  id          String   @id @default(uuid())
+  reporterId  String
+  projectId   String
+  reason      String
+  description String?
+  status      String   @default("PENDING") // "PENDING" | "RESOLVED" | "DISMISSED"
+  createdAt   DateTime @default(now())
+  reporter    User     @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model PreviewSession {
+  id             String    @id @default(uuid())
+  projectId      String
+  commitSha      String?
+  status         String    @default("QUEUED") // QUEUED, ANALYZING, INSTALLING, BUILDING, RUNNING, FAILED, STOPPED, EXPIRED
+  framework      String?
+  runtime        String?
+  packageManager String?
+  entryPoint     String?
+  buildCommand   String?
+  startCommand   String?
+  port           Int?
+  previewUrl     String?
+  errorMessage   String?
+  
+  dependencyCacheKey   String?
+  buildCacheKey        String?
+
+  dependencyCacheHit   Boolean  @default(false)
+  buildCacheHit        Boolean  @default(false)
+  previewReused        Boolean  @default(false)
+
+  createdAt      DateTime  @default(now())
+  startedAt      DateTime?
+  expiresAt      DateTime?
+  lastAccessedAt DateTime?
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
